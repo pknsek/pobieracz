@@ -92,12 +92,17 @@ echo "==> Podpis (ad-hoc)"
 codesign --force --sign - "$APP"
 codesign --verify --verbose "$APP"
 
-echo "==> DMG"
-mkdir -p build/dmg
-cp -R "$APP" build/dmg/
-ln -s /Applications build/dmg/Aplikacje
+echo "==> DMG (okno: aplikacja → strzałka → Aplikacje)"
+swiftc -O scripts/dmg_background.swift -o build/dmg_background
+build/dmg_background build/bg.png 1
+build/dmg_background build/bg@2x.png 2
+tiffutil -cathidpicheck build/bg.png build/bg@2x.png -out build/bg.tiff
+python3 -m venv build/venv
+build/venv/bin/pip install --quiet dmgbuild
 for i in 1 2 3 4 5; do
-  hdiutil create -volname "Pobieracz" -srcfolder build/dmg -ov -format UDZO dist/Pobieracz.dmg && break
-  echo "hdiutil nie wyszedł (próba $i), ponawiam…"; sleep 5
+  build/venv/bin/dmgbuild -s scripts/dmg_settings.py \
+    -D app="$APP" -D bg=build/bg.tiff -D icon="$APP/Contents/Resources/AppIcon.icns" \
+    "Pobieracz" dist/Pobieracz.dmg && break
+  echo "dmgbuild nie wyszedł (próba $i), ponawiam…"; sleep 5
 done
 ls -lh dist/Pobieracz.dmg
