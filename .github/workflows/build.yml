@@ -1,0 +1,32 @@
+name: Zbuduj aplikację
+
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "scripts/**", "build.sh", "RELEASE_NOTES.md", ".github/workflows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buduj
+        env:
+          VERSION: "1.0.${{ github.run_number }}"
+          BUILD: "${{ github.run_number }}"
+        run: bash build.sh
+
+      - name: Opublikuj wydanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" dist/Pobieracz.dmg \
+            --title "Pobieracz $TAG" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
