@@ -13,7 +13,7 @@ Nic więcej nie trzeba instalować — wszystko jest w środku.
 3. Skopiuj link, otwórz Pobieracz (link wklei się sam), wybierz MP3 / MP4 i kliknij **Pobierz**. Plik ląduje w **Pobranych** (inny folder: przycisk z ikoną folderu).
 4. O nowej wersji aplikacji Pobieracz powie sam — wystarczy kliknąć **Pobierz aktualizację**.
 
-Wymagania: macOS 13 Ventura lub nowszy, procesor Apple lub Intel.
+Wymagania: macOS 13 Ventura lub nowszy, procesor Apple (M1 i nowsze). Maki z procesorem Intel nie są obsługiwane.
 
 ## Co jest w środku
 

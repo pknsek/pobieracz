@@ -1,5 +1,5 @@
 #!/bin/bash
-# Buduje Pobieracz.app (Apple Silicon + Intel) z yt-dlp, ffmpeg, ffprobe i deno w środku,
+# Buduje Pobieracz.app (tylko Apple Silicon: M1 i nowsze) z yt-dlp, ffmpeg, ffprobe i deno w środku,
 # a potem pakuje do dist/Pobieracz.dmg. Uruchamiane na macOS (GitHub Actions).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,36 +16,25 @@ mkdir -p "$APP/Contents/MacOS" "$BIN"
 
 fetch() { curl -fsSL --retry 4 --retry-delay 3 -o "$2" "$1"; }
 
-echo "==> Aplikacja (universal)"
-for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos$MIN_MACOS" -parse-as-library \
-    Sources/Pobieracz.swift -o "build/Pobieracz-$arch"
-done
-lipo -create build/Pobieracz-arm64 build/Pobieracz-x86_64 -output "$APP/Contents/MacOS/Pobieracz"
+echo "==> Aplikacja (Apple Silicon)"
+swiftc -O -target "arm64-apple-macos$MIN_MACOS" -parse-as-library \
+  Sources/Pobieracz.swift -o "$APP/Contents/MacOS/Pobieracz"
 
 echo "==> yt-dlp"
 fetch https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos "$BIN/yt-dlp"
 
 echo "==> ffmpeg + ffprobe"
 for tool in ffmpeg ffprobe; do
-  for arch in arm64 amd64; do
-    fetch "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$arch/release/$tool.zip" "build/$tool-$arch.zip"
-    mkdir -p "build/$tool-$arch"
-    unzip -o -q "build/$tool-$arch.zip" -d "build/$tool-$arch"
-  done
-  lipo -create \
-    "$(find build/$tool-arm64 -type f -name "$tool" | head -1)" \
-    "$(find build/$tool-amd64 -type f -name "$tool" | head -1)" \
-    -output "$BIN/$tool"
+  fetch "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/$tool.zip" "build/$tool.zip"
+  mkdir -p "build/$tool"
+  unzip -o -q "build/$tool.zip" -d "build/$tool"
+  cp "$(find build/$tool -type f -name "$tool" | head -1)" "$BIN/$tool"
 done
 
 echo "==> deno"
-for triple in aarch64-apple-darwin x86_64-apple-darwin; do
-  fetch "https://github.com/denoland/deno/releases/latest/download/deno-$triple.zip" "build/deno-$triple.zip"
-  mkdir -p "build/deno-$triple"
-  unzip -o -q "build/deno-$triple.zip" -d "build/deno-$triple"
-done
-lipo -create build/deno-aarch64-apple-darwin/deno build/deno-x86_64-apple-darwin/deno -output "$BIN/deno"
+fetch "https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip" build/deno.zip
+unzip -o -q build/deno.zip -d build/deno
+cp build/deno/deno "$BIN/deno"
 
 chmod 755 "$BIN"/*
 

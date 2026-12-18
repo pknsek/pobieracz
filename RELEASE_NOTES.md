@@ -19,4 +19,4 @@ Skopiuj link (YouTube, Instagram, TikTok…), otwórz Pobieracz — link wklei s
 
 Gdy pojawi się nowa wersja aplikacji, Pobieracz sam o tym powie i pokaże przycisk **Pobierz aktualizację**.
 
-Działa na macOS 13 Ventura i nowszych, na Macach z procesorem Apple i Intel. yt-dlp aktualizuje się sam raz dziennie.
+Działa na macOS 13 Ventura i nowszych, na Macach z procesorem Apple (M1 i nowsze). yt-dlp aktualizuje się sam raz dziennie.
