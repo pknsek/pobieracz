@@ -10,7 +10,8 @@ Nic więcej nie trzeba instalować — wszystko jest w środku.
 2. Za pierwszym razem macOS ją zablokuje (aplikacja nie ma płatnego podpisu Apple):
    - **macOS 15 i nowsze:** kliknij **Gotowe** → **Ustawienia systemowe → Prywatność i ochrona** → na dole **Otwórz mimo to**.
    - **macOS 13–14:** prawy przycisk na aplikacji → **Otwórz** → **Otwórz**.
-3. Skopiuj link, otwórz Pobieracz (link wklei się sam), wybierz MP3 / MP4 i kliknij **Pobierz**. Plik ląduje w **Pobranych**.
+3. Skopiuj link, otwórz Pobieracz (link wklei się sam), wybierz MP3 / MP4 i kliknij **Pobierz**. Plik ląduje w **Pobranych** (inny folder: przycisk z ikoną folderu).
+4. O nowej wersji aplikacji Pobieracz powie sam — wystarczy kliknąć **Pobierz aktualizację**.
 
 Wymagania: macOS 13 Ventura lub nowszy, procesor Apple lub Intel.
 

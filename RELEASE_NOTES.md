@@ -15,6 +15,8 @@ Potem otwiera się normalnie.
 
 ## Jak używać
 
-Skopiuj link (YouTube, Instagram, TikTok…), otwórz Pobieracz — link wklei się sam. Wybierz **MP3** albo **MP4** i kliknij **Pobierz**. Plik trafi do folderu **Pobrane**.
+Skopiuj link (YouTube, Instagram, TikTok…), otwórz Pobieracz — link wklei się sam. Wybierz **MP3** albo **MP4** i kliknij **Pobierz**. Plik trafi do folderu **Pobrane** — inny folder wybierzesz przyciskiem z ikoną folderu.
+
+Gdy pojawi się nowa wersja aplikacji, Pobieracz sam o tym powie i pokaże przycisk **Pobierz aktualizację**.
 
 Działa na macOS 13 Ventura i nowszych, na Macach z procesorem Apple i Intel. yt-dlp aktualizuje się sam raz dziennie.

@@ -135,7 +135,7 @@ final class Downloader: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { if p.isRunning { p.terminate() } }
     }
 
-    func start(url: String, format: String) {
+    func start(url: String, format: String, folder: URL) {
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !link.isEmpty, !busy, !preparing else { return }
         guard let bin = Tools.ytdlp else {
@@ -149,7 +149,7 @@ final class Downloader: ObservableObject {
         p.arguments = [
             "-t", format, "--no-playlist", "--no-mtime",
             "--newline", "--progress", "--color", "never",
-            "-P", Downloader.downloads.path,
+            "-P", folder.path,
             "-o", "%(title)s.%(ext)s",
             "--print", "after_move:filepath",
             link,
@@ -236,7 +236,7 @@ final class Downloader: ObservableObject {
         if cancelled {
             status = "Anulowano"
         } else if proc.terminationStatus == 0 {
-            status = "Gotowe: " + (lastFile?.lastPathComponent ?? "plik w folderze Pobrane")
+            status = "Gotowe: " + (lastFile?.lastPathComponent ?? "plik zapisany")
             doneCount += 1
             NSSound(named: "Glass")?.play()
         } else {
@@ -248,19 +248,74 @@ final class Downloader: ObservableObject {
     }
 }
 
+// MARK: - Aktualizacje aplikacji
+
+/// Sprawdza na GitHubie, czy jest nowsza wersja aplikacji (numer builda w tagu v1.0.N).
+final class UpdateChecker: ObservableObject {
+    @Published var newVersion: String? = nil
+    static let api = URL(string: "https://api.github.com/repos/pknsek/pobieracz/releases/latest")!
+    static let download = URL(string: "https://github.com/pknsek/pobieracz/releases/latest/download/Pobieracz.dmg")!
+    private var checked = false
+
+    func check() {
+        guard !checked else { return }
+        checked = true
+        let current = Int((Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "") ?? 0
+        var req = URLRequest(url: UpdateChecker.api)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            guard let data = data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let tag = json["tag_name"] as? String,
+                  let last = tag.split(separator: ".").last,
+                  let latest = Int(last), latest > current else { return }
+            DispatchQueue.main.async { self.newVersion = String(tag.dropFirst()) }
+        }.resume()
+    }
+}
+
 // MARK: - Okno
 
 struct ContentView: View {
     @StateObject private var dl = Downloader()
+    @StateObject private var updater = UpdateChecker()
     @State private var url = ""
     @AppStorage("format") private var format = "mp3"
+    @AppStorage("folder") private var folderPath = ""
+
+    /// Wybrany folder docelowy (domyślnie Pobrane; jeśli wybrany folder zniknął — też Pobrane).
+    private var folder: URL {
+        var isDir: ObjCBool = false
+        if !folderPath.isEmpty, FileManager.default.fileExists(atPath: folderPath, isDirectory: &isDir), isDir.boolValue {
+            return URL(fileURLWithPath: folderPath)
+        }
+        return Downloader.downloads
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let v = updater.newVersion {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.blue)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dostępna nowa wersja \(v)").font(.headline)
+                        Text("Pobierz, zamknij Pobieracz, otwórz pobrany plik i przeciągnij aplikację do Aplikacji (wybierz „Zastąp”).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Button("Pobierz aktualizację") { NSWorkspace.shared.open(UpdateChecker.download) }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.blue.opacity(0.12)))
+            }
             HStack {
                 TextField("Wklej link (YouTube, Instagram, TikTok…)", text: $url)
                     .textFieldStyle(.roundedBorder)
-                    .onSubmit { dl.start(url: url, format: format) }
+                    .onSubmit { dl.start(url: url, format: format, folder: folder) }
                 Button { pasteFromClipboard(force: true) } label: {
                     Image(systemName: "doc.on.clipboard")
                 }
@@ -275,11 +330,21 @@ struct ContentView: View {
                 .labelsHidden()
                 .fixedSize()
                 Spacer()
-                Button("Folder Pobrane") { NSWorkspace.shared.open(Downloader.downloads) }
+                Menu {
+                    Button("Otwórz w Finderze") { NSWorkspace.shared.open(folder) }
+                    Button("Zmień folder…") { chooseFolder() }
+                    if !folderPath.isEmpty {
+                        Button("Przywróć Pobrane") { folderPath = "" }
+                    }
+                } label: {
+                    Label(FileManager.default.displayName(atPath: folder.path), systemImage: "folder")
+                }
+                .fixedSize()
+                .help("Folder, do którego trafiają pliki")
                 if dl.busy {
                     Button("Anuluj") { dl.cancel() }
                 } else {
-                    Button("Pobierz") { dl.start(url: url, format: format) }
+                    Button("Pobierz") { dl.start(url: url, format: format, folder: folder) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(dl.preparing || url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
@@ -309,12 +374,25 @@ struct ContentView: View {
         .frame(width: 480)
         .onAppear {
             dl.prepare()
+            updater.check()
             pasteFromClipboard(force: false)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             pasteFromClipboard(force: false)
         }
         .onChange(of: dl.doneCount) { _ in url = "" }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folder
+        panel.prompt = "Wybierz"
+        panel.message = "Gdzie zapisywać pobrane pliki?"
+        if panel.runModal() == .OK, let picked = panel.url { folderPath = picked.path }
     }
 
     /// Wkleja link ze schowka, jeśli pole jest puste i ten link nie był już pobierany.
